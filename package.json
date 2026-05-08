@@ -1,0 +1,18 @@
+{
+  "name": "melodia-corrompida",
+  "version": "1.0.0",
+  "description": "Corrección de errores musical con Código Hamming(7,4)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "npx nodemon server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "compression": "^1.7.4",
+    "express": "^4.18.2",
+    "helmet": "^7.1.0"
+  }
+}

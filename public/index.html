@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Melodía Corrompida</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- ════ NAVBAR ════ -->
+  <nav class="topbar">
+    <div class="brand">
+      <div class="brand-logo">♪</div>
+      <div class="brand-text">
+        <span class="brand-name">Melodía Corrompida</span>
+        <span class="brand-sub">Corrección de errores · Código Hamming(7,4)</span>
+      </div>
+    </div>
+    <div class="nav-right">
+      <button class="btn-nav-saves" id="btn-open-drawer">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Guardadas
+      </button>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ① Compositor -->
+    <section class="card" id="sec-composer">
+      <div class="card-head">
+        <span class="step">1</span>
+        <div>
+          <h2>Componer Melodía</h2>
+          <p class="card-sub">Elige tus 8 notas — cada nota se convierte en 4 bits binarios</p>
+        </div>
+      </div>
+
+      <!-- Explicación -->
+      <div class="info-callout">
+        <span class="info-icon">🎵</span>
+        <div class="info-text">
+          Cada nota musical se asigna a un número del <strong>0 al 14</strong>, que se representa con
+          <strong>4 bits binarios</strong> (ej: Sol = 4 = <code>0100</code>).
+          El código Hamming añade 3 bits extra de paridad formando un grupo de <strong>7 bits</strong>
+          por nota. Estos 3 bits permiten al receptor detectar y corregir hasta
+          <strong>1 error de bit por grupo</strong>.
+        </div>
+      </div>
+
+      <div class="preset-row" id="preset-row"></div>
+      <div class="note-grid" id="note-grid"></div>
+
+      <!-- Piano roll + play -->
+      <div class="piano-roll-wrap">
+        <div class="pr-header">
+          <span class="pr-label">Vista de la melodía</span>
+          <button class="btn-preview" id="btn-preview-melody">
+            <span class="prev-icon">▶</span> Escuchar melodía
+          </button>
+        </div>
+        <canvas id="piano-roll" height="84"></canvas>
+      </div>
+    </section>
+
+    <!-- ② Canal -->
+    <section class="card reveal" id="sec-channel">
+      <div class="card-head">
+        <span class="step">2</span>
+        <div>
+          <h2>Canal de Transmisión</h2>
+          <p class="card-sub">Simula el envío de los bits por un canal ruidoso</p>
+        </div>
+      </div>
+
+      <!-- Explicación -->
+      <div class="info-callout">
+        <span class="info-icon">⚡</span>
+        <div class="info-text">
+          En transmisiones reales (WiFi, satélites, discos duros) los bits pueden
+          <strong>corromperse</strong> de 0 a 1 o viceversa por interferencias.
+          La <strong>tasa de error</strong> indica la probabilidad de que cada bit individual falle.
+          Con tasa 15%, cada bit tiene un 15% de probabilidad de llegar incorrecto.
+          Hamming <strong>corrige 1 error</strong> por grupo de 7; si hay 2 o más, la corrección falla.
+        </div>
+      </div>
+
+      <div class="channel-vis">
+        <div class="ch-endpoint" id="ch-tx">
+          <div class="ch-icon-wrap"><span>📡</span></div>
+          <span class="ch-lbl">TX</span>
+        </div>
+        <canvas id="ch-canvas"></canvas>
+        <div class="ch-endpoint" id="ch-rx">
+          <div class="ch-icon-wrap"><span>🔊</span></div>
+          <span class="ch-lbl">RX</span>
+        </div>
+      </div>
+
+      <div class="channel-controls">
+        <div class="slider-group">
+          <label>Tasa de error por bit</label>
+          <input type="range" id="error-rate" min="0" max="45" value="15" step="5">
+          <span class="error-val" id="error-val">15%</span>
+          <span class="error-desc" id="error-desc">bajo</span>
+        </div>
+        <button class="btn-transmit" id="btn-transmit">
+          <span class="btn-tx-inner">
+            <span>Transmitir</span>
+            <span class="tx-arrow">⟶</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Reproducción rápida post-transmisión -->
+      <div class="inline-plays hidden" id="inline-plays">
+        <span class="inline-plays-sep">Escuchar resultado →</span>
+        <button class="btn-inline crpt" id="btn-crpt-inline">▶ Con errores</button>
+        <button class="btn-inline crtd" id="btn-crtd-inline">▶ Corregida</button>
+      </div>
+    </section>
+
+    <!-- ③ Análisis -->
+    <section class="card reveal hidden" id="sec-analysis">
+      <div class="card-head">
+        <span class="step">3</span>
+        <div>
+          <h2>Decodificación de Síndrome</h2>
+          <p class="card-sub">El receptor localiza y corrige errores calculando el síndrome</p>
+        </div>
+      </div>
+
+      <!-- Explicación -->
+      <div class="info-callout">
+        <span class="info-icon">🔬</span>
+        <div class="info-text">
+          El receptor calcula tres bits especiales llamados <strong>síndrome</strong> (s₁, s₂, s₄)
+          verificando las ecuaciones de paridad. Si el síndrome es <code>000</code>, no hubo errores.
+          Si no, el número binario <code>s₄s₂s₁</code> indica exactamente
+          <strong>qué posición del codeword está mal</strong> y se invierte para corregirlo.
+          Pulsa el botón <strong>?</strong> en cualquier fila para ver el cálculo paso a paso.
+        </div>
+      </div>
+
+      <div class="stats-row" id="stats-row"></div>
+
+      <div class="struct-legend">
+        Estructura del codeword (7 bits):&ensp;
+        <span class="sl-p">[P1]</span><span class="sl-p">[P2]</span><span class="sl-d">[D1]</span>
+        <span class="sl-p">[P4]</span><span class="sl-d">[D2]</span><span class="sl-d">[D3]</span><span class="sl-d">[D4]</span>
+        &ensp;— posiciones&thinsp;1·2·3·4·5·6·7
+      </div>
+      <div class="bit-legend">
+        <span><b class="bl-p">P</b>Bit de paridad</span>
+        <span><b class="bl-e">!</b>Error de transmisión</span>
+        <span><b class="bl-c">✓</b>Bit corregido</span>
+        <span><b class="bl-s">1</b>Síndrome activo</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="dt">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nota orig.</th>
+              <th>Bits (4) <button class="th-help" data-col="bits4">?</button></th>
+              <th>Codificado (7) <button class="th-help" data-col="encoded">?</button></th>
+              <th>Recibido <button class="th-help" data-col="received">?</button></th>
+              <th>Síndrome <button class="th-help" data-col="syndrome">?</button></th>
+              <th>Pos.</th>
+              <th>Corregido (7) <button class="th-help" data-col="corrected">?</button></th>
+              <th>Decodificado <button class="th-help" data-col="decoded">?</button></th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="dt-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ④ Reproducción -->
+    <section class="card reveal hidden" id="sec-playback">
+      <div class="card-head">
+        <span class="step">4</span>
+        <div>
+          <h2>Comparar Resultados</h2>
+          <p class="card-sub">Escucha las tres versiones y verifica la corrección</p>
+        </div>
+      </div>
+
+      <!-- Explicación -->
+      <div class="info-callout">
+        <span class="info-icon">🎧</span>
+        <div class="info-text">
+          La versión <strong>Corrompida</strong> reproduce los bits tal como llegaron,
+          con notas incorrectas donde los bits fallaron.
+          La versión <strong>Corregida</strong> aplica el síndrome para recuperar la melodía
+          original — debería sonar igual que el <strong>Original</strong> si todos los errores eran de 1 bit por grupo.
+          Si hay 2 o más errores en un grupo, la nota corrompida seguirá sonando mal.
+        </div>
+      </div>
+
+      <div class="play-grid">
+        <button class="btn-play orig" id="btn-orig">
+          <span class="play-ring"></span>
+          <span class="picon">▶</span>
+          <span class="plabel">Original</span>
+          <span class="psub">melodía sin ruido</span>
+        </button>
+        <button class="btn-play crpt" id="btn-crpt">
+          <span class="play-ring"></span>
+          <span class="picon">▶</span>
+          <span class="plabel">Corrompida</span>
+          <span class="psub">errores sin corregir</span>
+        </button>
+        <button class="btn-play crtd" id="btn-crtd">
+          <span class="play-ring"></span>
+          <span class="picon">▶</span>
+          <span class="plabel">Corregida</span>
+          <span class="psub">síndrome aplicado</span>
+        </button>
+      </div>
+      <div class="waveform-wrap">
+        <canvas id="waveform" height="56"></canvas>
+        <span class="waveform-label" id="waveform-label"></span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Drawer -->
+  <div class="overlay hidden" id="overlay"></div>
+  <aside class="drawer hidden" id="drawer">
+    <div class="drawer-head">
+      <h3>Melodías Guardadas</h3>
+      <button class="btn-icon-close" id="btn-close-drawer">✕</button>
+    </div>
+    <div class="save-form">
+      <input type="text" id="save-name" maxlength="50" placeholder="Nombre de la melodía...">
+      <button class="btn-save" id="btn-save">Guardar</button>
+    </div>
+    <div class="saved-list" id="saved-list">
+      <p class="empty-msg">No hay melodías guardadas.</p>
+    </div>
+  </aside>
+
+  <!-- Modal síndrome -->
+  <div class="modal-bg hidden" id="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-title">Cálculo del Síndrome</h3>
+        <button class="btn-icon-close" id="btn-modal-close">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
